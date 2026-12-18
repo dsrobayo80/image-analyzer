@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 credentials/
+credentials*.json
+service-account*.json
+*-key.json
 
 # Go
 /backend/bin/

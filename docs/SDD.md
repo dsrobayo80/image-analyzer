@@ -41,11 +41,14 @@ confianza.
 - Frontend: React + JavaScript con Vite. Sin TypeScript.
 - IA: Google Cloud Vision, solo Label Detection (sin OCR ni otras features), detrás de
   la interfaz `ImageAnalyzer`. Se usa el SDK oficial de Go:
-  `cloud.google.com/go/vision/v2/apiv1`, autenticado con una service account
-  (JSON) apuntada por `GOOGLE_APPLICATION_CREDENTIALS`. Decisión cerrada y validada
-  con una prueba real (ver sección 7).
-- Cliente del SDK: `NewImageAnnotatorRESTClient`. Es el mismo SDK sobre HTTP en lugar
-  de gRPC, lo que permite probar el analyzer con un servidor `httptest`.
+  `cloud.google.com/go/vision/v2/apiv1`, autenticado con una API key leída de
+  `VISION_API_KEY` y pasada de forma explícita con `option.WithAPIKey`. Sin service
+  accounts ni Application Default Credentials.
+- Cliente del SDK: `NewImageAnnotatorClient` (gRPC). El cliente REST envía la clave en la
+  URL y la deja visible en los errores de red; gRPC la envía como metadato.
+- `.env` se carga en local con `github.com/joho/godotenv`, que no sobrescribe variables ya
+  definidas. El backend se ejecuta siempre desde `backend/`, donde está el `.env`. Si no
+  existe, no es un error: en producción no hay `.env`.
 - Arquitectura en capas ligeras (hexagonal simplificada): handler -> service -> analyzer.
 - Inyección de dependencias por constructor.
 - Imagen enviada como `multipart/form-data` (binario), no en JSON/base64 (el base64
@@ -62,13 +65,13 @@ image-analyzer/
 │   │   ├── analyzer/          # interfaz ImageAnalyzer + impl Google Vision
 │   │   ├── validation/        # tipo (magic bytes) y tamaño
 │   │   └── config/            # variables de entorno
+│   ├── .env.example
 │   └── go.mod
 ├── frontend/
 │   └── src/ (components/, services/, App.jsx)
 ├── docs/
 │   ├── SDD.md                 # este documento
 │   └── COMMITS.md             # formato de commits, ramas y PRs
-├── .env.example
 ├── .gitignore
 ├── CLAUDE.md
 └── README.md
@@ -140,22 +143,22 @@ se trata como fallo de la IA (502).
 - Timeout en la llamada a la IA con `context`.
 - CORS limitado al origen del front.
 - No exponer errores internos al cliente; el detalle va a logs (sin claves ni imágenes).
-- Secretos: las credenciales NUNCA se hardcodean ni se commitean. `.env` y
-  `credentials/` en `.gitignore`; `.env.example` versionado con valores vacíos.
-  El backend falla al arrancar si falta una variable requerida o el archivo de
-  credenciales no existe. El front jamás recibe credenciales.
-- Credenciales de Google: el JSON de la service account vive en
-  `credentials/service-account.json` (fuera de Git) y se referencia con
-  `GOOGLE_APPLICATION_CREDENTIALS`. El SDK lo lee solo; el código no lo parsea.
-  Nunca pegar su contenido en chats, issues ni logs.
-- Quien evalúa no recibe la credencial del autor: el README explica cómo crear una propia.
+- Secretos: la clave NUNCA se hardcodea ni se commitea. `.env` en `.gitignore`;
+  `backend/.env.example` versionado con valores vacíos. El backend falla al arrancar si
+  falta una variable requerida. El front jamás recibe la clave.
+- `Config` oculta la clave al imprimirse (método `String`).
+- Solo `internal/config` lee variables de entorno; el resto recibe `Config`.
+- La clave se restringe en Google Cloud Console a Cloud Vision API, y por IP en producción
+  si aplica. Una clave distinta para desarrollo y otra para producción.
+- En producción, `VISION_API_KEY` se define en los secrets de la plataforma.
+- Quien evalúa no recibe la clave del autor: el README explica cómo crear una propia.
 - Si una clave se filtra a un commit: revocar y rotar (borrar el commit no basta).
 
 Variables de entorno:
 
 | Variable | Descripción | Requerida |
 |---|---|---|
-| `GOOGLE_APPLICATION_CREDENTIALS` | Ruta al JSON de la service account de Google Cloud | Sí |
+| `VISION_API_KEY` | API key de Google Cloud, restringida a Cloud Vision API | Sí |
 | `PORT` | Puerto del backend (default 8080) | No |
 | `MAX_UPLOAD_MB` | Tamaño máximo (default 5) | No |
 | `ANALYZE_TIMEOUT_SECONDS` | Timeout de la IA (default 15) | No |
@@ -163,13 +166,13 @@ Variables de entorno:
 
 ## 9. Tests
 - Cobertura >= 90% en `backend/internal/` (`go test ./... -cover`); sin tests vacíos
-  para inflar el número. Table-driven. Nunca llamar a la IA real.
-- Cada commit `feat` incluye sus tests básicos; los commits `test` amplían casos límite.
+  para inflar el número. Sin table-driven: una función por caso. Nunca llamar a la IA real.
+- Cada commit `feat` incluye todos sus tests, también los casos límite.
 - validation: imagen válida, no imagen, muy grande, vacía, formato no soportado.
 - service: éxito y fallo de la IA con mock de `ImageAnalyzer`.
 - handler (`httptest`): 200, 400, 413, 415, 502, 504.
-- analyzer: mapeo de la respuesta de Vision al contrato propio (con servidor HTTP de prueba).
-- Frontend: tests básicos de componentes clave (carga, resultados, error).
+- analyzer: mapeo de la respuesta de Vision al contrato propio (con servidor gRPC local).
+- Frontend: sin tests automáticos; se verifica a mano con lint, build y la app real.
 
 ## 10. Frontend (React + JavaScript)
 - Componentes pequeños: `ImageUploader`, `ResultsView`, `Loader`, `ErrorMessage`.
@@ -180,7 +183,7 @@ Variables de entorno:
 - Responsivo, sin librerías de UI pesadas.
 
 ## 11. Plan de implementación
-Regla: 1 tarea = 1 commit (14 en total). No avanzar sin tests y linters en verde.
+Regla: 1 tarea = 1 commit (12 en total). No avanzar sin tests y linters en verde.
 Prohibido juntar varias tareas en un commit. Cada fase se integra a `main` con un PR.
 El formato de los mensajes y el flujo de aprobación están en `docs/COMMITS.md`.
 
@@ -190,42 +193,40 @@ Fase 0. `main`
 
 Fase 1. `feature/backend-api`
 
-3. `feat: add config loading from environment variables`
-4. `feat: add POST /api/analyze with stub response`
+3. `chore: switch Vision auth from service account to API key`
+4. `feat: add config loading from environment variables`
+5. `feat: add POST /api/analyze with stub response`
 
 Fase 2. `feature/upload-validation`
 
-5. `feat: validate file size and type via magic bytes`
-6. `test: cover upload validation cases`
+6. `feat: validate file size and type via magic bytes`
 
 Fase 3. `feature/vision-integration`
 
 7. `feat: add ImageAnalyzer interface and Google Vision implementation`
-8. `test: add service tests with mock analyzer`
 
 Fase 4. `feature/error-handling`
 
-9. `feat: return consistent JSON errors and add AI call timeout`
-10. `test: cover handler status codes`
+8. `feat: return consistent JSON errors and add AI call timeout`
 
 Fase 5. `feature/frontend-uploader`
 
-11. `chore: scaffold React app with Vite`
-12. `feat: add image selection and preview`
-13. `feat: add loading state, results view and error handling`
+9. `chore: scaffold React app with Vite`
+10. `feat: add image selection and preview`
+11. `feat: add loading state, results view and error handling`
 
 Fase 6. `docs/readme`
 
-14. `docs: complete README with setup and environment variables`
+12. `docs: complete README with setup and environment variables`
 
-Si falta tiempo, se recorta primero el pulido visual y los tests de frontend; nunca el
-flujo completo, el manejo de errores ni el README.
+Si falta tiempo, se recorta primero el pulido visual; nunca el flujo completo, el manejo
+de errores ni el README.
 
 ## 12. README (entregable)
 En español. Descripción, tecnologías con versiones, instalación y ejecución local (backend
-y frontend), configuración de variables de entorno (incluyendo cómo crear la service
-account propia), cómo correr tests. Verificar clonando en una carpeta limpia y siguiendo
-el README tal cual.
+y frontend), configuración de variables de entorno (incluyendo cómo crear una
+API key propia y restringirla), cómo correr tests. Verificar clonando en una carpeta
+limpia y siguiendo el README tal cual.
 
 ## 13. Definición de terminado
 - [ ] `POST /api/analyze` funciona de punta a punta con la IA real
@@ -235,12 +236,3 @@ el README tal cual.
 - [ ] Ningún secreto en el repo ni en el historial
 - [ ] Historial Git: commits atómicos, Conventional Commits, ramas por fase
 - [ ] README probado en una carpeta limpia
-
-## 14. Instrucciones para Claude Code
-1. Leer `CLAUDE.md`, `docs/COMMITS.md` y este documento completos antes de empezar.
-2. Proponer un plan breve de la fase actual y esperar aprobación antes de implementar.
-3. Implementar una tarea por vez, siguiendo la sección 11, y mostrarla antes del commit.
-   Ningún commit, push ni PR se hace sin aprobación explícita.
-4. Ejecutar linters y tests antes de proponer cada commit.
-5. No añadir dependencias, capas ni patrones sin justificarlo en una frase.
-6. Ante la duda entre simple y sofisticado, elegir simple.
