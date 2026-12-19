@@ -4,7 +4,8 @@ Qué se construye: `docs/SDD.md`. Cómo se hacen los commits: `docs/COMMITS.md`.
 Leer ambos antes de trabajar.
 
 ## Aprobación
-- Nunca hacer commit, push, merge ni PR sin el "ok" explícito del autor para esa acción.
+- Nunca hacer commit, merge ni PR sin el "ok" explícito del autor para esa acción.
+- El "ok" a un commit incluye su push a la rama de la fase.
 - Proponer un plan breve de cada fase y esperar aprobación antes de implementarla.
 - Trabajar una tarea de la sección 11 del SDD por vez.
 - Ante la duda entre simple y sofisticado, elegir simple.
@@ -39,8 +40,8 @@ Leer ambos antes de trabajar.
 - El cliente recibe mensajes genéricos; el detalle del error va al log.
 
 ## Tests
-- Sin table-driven: una función de test por caso, en archivos `_test.go` separados por
-  comportamiento. Casos de éxito y de error. Cobertura >= 90% en `backend/internal/`.
+- Sin table-driven: un `_test.go` por archivo de código y una función por caso. Solo casos
+  que comprueben un comportamiento distinto, de éxito y de error. Cobertura >= 90% en `backend/internal/`.
 - Nunca llamar a Google Vision real: mock de `ImageAnalyzer` o servidor gRPC local.
 - Solo claves falsas en los tests.
 - Un test debe poder fallar por una razón concreta; nada para inflar el número.
