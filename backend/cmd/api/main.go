@@ -17,6 +17,7 @@ import (
 	"image-analyzer/internal/analyzer"
 	"image-analyzer/internal/config"
 	"image-analyzer/internal/handler"
+	"image-analyzer/internal/service"
 )
 
 const (
@@ -50,7 +51,7 @@ func run() error {
 	defer func() { _ = vision.Close() }()
 
 	server := &http.Server{
-		Handler:     handler.NewRouter(vision, cfg.AllowedOrigin),
+		Handler:     handler.NewRouter(service.New(vision), cfg.AllowedOrigin, cfg.MaxUploadBytes),
 		ReadTimeout: readTimeout,
 		// Leaves time to read the upload and wait for the analysis.
 		WriteTimeout: readTimeout + cfg.AnalyzeTimeout + responseGrace,

@@ -1,0 +1,59 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"image-analyzer/internal/analyzer"
+	"image-analyzer/internal/validation"
+)
+
+const jpegContent = "\xFF\xD8\xFF\xE0"
+
+func TestAnalyzeReturnsTagsForValidImage(t *testing.T) {
+	mock := &mockAnalyzer{tags: []analyzer.Tag{{Label: "Dog", Confidence: 0.98}}}
+
+	tags, err := New(mock).Analyze(context.Background(), []byte(jpegContent))
+	if err != nil {
+		t.Fatalf("Analyze() error: %v", err)
+	}
+
+	if len(tags) != 1 || tags[0].Label != "Dog" {
+		t.Errorf("tags = %+v, want the ones from the analyzer", tags)
+	}
+}
+
+func TestAnalyzeDoesNotCallAnalyzerForInvalidFile(t *testing.T) {
+	mock := &mockAnalyzer{}
+
+	_, err := New(mock).Analyze(context.Background(), []byte("plain text"))
+
+	if !errors.Is(err, validation.ErrNotImage) {
+		t.Errorf("error = %v, want ErrNotImage", err)
+	}
+	if mock.called {
+		t.Error("the analyzer was called with an invalid file")
+	}
+}
+
+func TestAnalyzeReturnsAnalyzerError(t *testing.T) {
+	analyzerErr := errors.New("vision failed")
+
+	_, err := New(&mockAnalyzer{err: analyzerErr}).Analyze(context.Background(), []byte(jpegContent))
+
+	if !errors.Is(err, analyzerErr) {
+		t.Errorf("error = %v, want %v", err, analyzerErr)
+	}
+}
+
+type mockAnalyzer struct {
+	tags   []analyzer.Tag
+	err    error
+	called bool
+}
+
+func (m *mockAnalyzer) Analyze(context.Context, []byte) ([]analyzer.Tag, error) {
+	m.called = true
+	return m.tags, m.err
+}
