@@ -56,7 +56,9 @@ ALLOWED_ORIGIN=http://localhost:5173
 `.env` está en `.gitignore`: la clave nunca se sube al repositorio ni llega al navegador.
 
 El frontend no necesita configuración. Si cambias el puerto del backend, indícalo al
-arrancarlo: `VITE_API_URL=http://localhost:9090 npm run dev`.
+arrancarlo: `VITE_API_URL=http://localhost:9090 npm run dev`. Al compilar para producción,
+define `VITE_API_URL` con la dirección del backend; si falta, la página apuntará a
+`http://localhost:8080`.
 
 ## Ejecución
 

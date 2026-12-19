@@ -212,9 +212,14 @@ Fase 3. `feature/frontend-uploader`
 13. `feat: add image selection and preview`
 14. `feat: add loading state, results view and error handling`
 
-Fase 4. `docs/readme`
+Fase 4. `fix/frontend-feedback`
 
-15. `docs: add README and align the SDD with the final code`
+15. `fix: always tell the user how the analysis ended`
+
+Fase 5. `docs/readme`
+
+16. `docs: add README and align the SDD with the final code`
+17. `docs: explain the API URL for production builds`
 
 Si falta tiempo, se recorta primero el pulido visual; nunca el flujo completo, el manejo
 de errores ni el README.
