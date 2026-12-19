@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import ErrorMessage from './components/ErrorMessage.jsx'
 import ImageUploader, { IMAGE_INPUT_ID } from './components/ImageUploader.jsx'
+import Loader from './components/Loader.jsx'
+import ResultsView from './components/ResultsView.jsx'
+import { analyzeImage } from './services/api.js'
 
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_SIZE_MB = 5
@@ -18,6 +21,8 @@ function findProblem(file) {
 
 export default function App() {
   const [image, setImage] = useState(null)
+  const [analyzing, setAnalyzing] = useState(false)
+  const [tags, setTags] = useState(null)
   const [error, setError] = useState('')
 
   function handleSelect(file) {
@@ -25,7 +30,21 @@ export default function App() {
 
     const problem = findProblem(file)
     setError(problem)
+    setTags(null)
     setImage(problem ? null : { file, previewUrl: URL.createObjectURL(file) })
+  }
+
+  async function handleAnalyze() {
+    setAnalyzing(true)
+    setError('')
+    setTags(null)
+    try {
+      setTags(await analyzeImage(image.file))
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      setAnalyzing(false)
+    }
   }
 
   return (
@@ -38,16 +57,24 @@ export default function App() {
       <ImageUploader
         previewUrl={image?.previewUrl}
         acceptedTypes={ACCEPTED_TYPES}
+        analyzing={analyzing}
         onSelect={handleSelect}
       />
 
       <section>
-        {image && (
-          <label htmlFor={IMAGE_INPUT_ID} className="button secondary">
-            Cambiar imagen
-          </label>
-        )}
+        <div className="actions">
+          <button className="button" disabled={!image || analyzing} onClick={handleAnalyze}>
+            Analizar
+          </button>
+          {image && !analyzing && (
+            <label htmlFor={IMAGE_INPUT_ID} className="button secondary">
+              Cambiar imagen
+            </label>
+          )}
+        </div>
+        {analyzing && <Loader />}
         {error && <ErrorMessage message={error} />}
+        {tags && <ResultsView tags={tags} />}
       </section>
     </main>
   )

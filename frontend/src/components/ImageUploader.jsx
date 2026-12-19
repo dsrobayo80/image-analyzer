@@ -1,6 +1,6 @@
 export const IMAGE_INPUT_ID = 'image-input'
 
-export default function ImageUploader({ previewUrl, acceptedTypes, onSelect }) {
+export default function ImageUploader({ previewUrl, acceptedTypes, analyzing, onSelect }) {
   function handleChange(event) {
     const file = event.target.files[0]
     // Without this, choosing the same file twice does not trigger a change.
@@ -15,6 +15,7 @@ export default function ImageUploader({ previewUrl, acceptedTypes, onSelect }) {
         className="visually-hidden"
         type="file"
         accept={acceptedTypes.join(',')}
+        disabled={analyzing}
         onChange={handleChange}
       />
       <label htmlFor={IMAGE_INPUT_ID} className="photo">
@@ -26,6 +27,7 @@ export default function ImageUploader({ previewUrl, acceptedTypes, onSelect }) {
             JPEG, PNG o WEBP, hasta 5 MB
           </span>
         )}
+        {analyzing && <div className="scan" />}
       </label>
     </div>
   )
