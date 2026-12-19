@@ -50,8 +50,10 @@ func run() error {
 	}
 	defer func() { _ = vision.Close() }()
 
+	imageService := service.New(vision, cfg.AnalyzeTimeout)
+
 	server := &http.Server{
-		Handler:     handler.NewRouter(service.New(vision, cfg.AnalyzeTimeout), cfg.AllowedOrigin, cfg.MaxUploadBytes),
+		Handler:     handler.NewRouter(imageService, cfg.AllowedOrigin, cfg.MaxUploadBytes),
 		ReadTimeout: readTimeout,
 		// Leaves time to read the upload and wait for the analysis.
 		WriteTimeout: readTimeout + cfg.AnalyzeTimeout + responseGrace,
