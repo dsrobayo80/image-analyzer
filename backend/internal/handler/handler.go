@@ -61,6 +61,12 @@ func (h *analyzeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	tags, err := h.service.Analyze(r.Context(), image)
 	if err != nil {
+		// The client left, so this is not an AI failure. The gRPC error does not
+		// match context.Canceled, so ask the request instead.
+		if r.Context().Err() != nil {
+			slog.Info("client canceled the request")
+			return
+		}
 		h.writeError(w, err)
 		return
 	}
@@ -79,7 +85,7 @@ func (h *analyzeHandler) writeError(w http.ResponseWriter, err error) {
 	case errors.Is(err, validation.ErrEmpty):
 		status, message = http.StatusBadRequest, "El archivo está vacío."
 	case errors.Is(err, validation.ErrNotImage):
-		status, message = http.StatusBadRequest, "El archivo no es una imagen válida. Usa JPEG, PNG o WEBP."
+		status, message = http.StatusBadRequest, "El archivo no es una imagen compatible. Usa JPEG, PNG o WEBP."
 	case errors.Is(err, errTooLarge):
 		status = http.StatusRequestEntityTooLarge
 		message = fmt.Sprintf("La imagen supera el tamaño máximo de %d MB.", h.maxUploadBytes/bytesPerMB)

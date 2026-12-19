@@ -53,7 +53,7 @@ func TestAnalyzeRejectsEmptyFile(t *testing.T) {
 func TestAnalyzeRejectsFileThatIsNotAnImage(t *testing.T) {
 	rec := send(&mockAnalyzer{}, newUpload(t, "image", "plain text"))
 
-	assertError(t, rec, http.StatusBadRequest, "El archivo no es una imagen válida.")
+	assertError(t, rec, http.StatusBadRequest, "El archivo no es una imagen compatible.")
 }
 
 func TestAnalyzeRejectsUnsupportedFormat(t *testing.T) {
@@ -90,6 +90,18 @@ func TestAnalyzeReportsTimeout(t *testing.T) {
 	rec := send(&mockAnalyzer{err: context.DeadlineExceeded}, newUpload(t, "image", jpegContent))
 
 	assertError(t, rec, http.StatusGatewayTimeout, "El análisis tardó demasiado.")
+}
+
+func TestAnalyzeDoesNotReportCanceledRequestAsFailure(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req := newUpload(t, "image", jpegContent).WithContext(ctx)
+
+	rec := send(&mockAnalyzer{err: errors.New("rpc canceled")}, req)
+
+	if rec.Body.Len() != 0 {
+		t.Errorf("body = %s, want no error response", rec.Body)
+	}
 }
 
 func TestRouterAllowsOnlyConfiguredOrigin(t *testing.T) {
