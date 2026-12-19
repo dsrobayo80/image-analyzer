@@ -5,7 +5,9 @@ Leer ambos antes de trabajar.
 
 ## Aprobación
 - Nunca hacer commit, push, merge ni PR sin el "ok" explícito del autor para esa acción.
+- Proponer un plan breve de cada fase y esperar aprobación antes de implementarla.
 - Trabajar una tarea de la sección 11 del SDD por vez.
+- Ante la duda entre simple y sofisticado, elegir simple.
 - Commits y PRs sin `Co-Authored-By` ni otra atribución a IA.
 
 ## Idioma
@@ -31,13 +33,16 @@ Leer ambos antes de trabajar.
 
 ## Seguridad
 - Ningún secreto en código, logs, tests ni Git.
-- No abrir, imprimir ni copiar el contenido de `credentials/`.
+- No abrir, imprimir ni copiar el contenido de `.env`. La clave nunca se registra en logs.
+- `os.Getenv` solo en `internal/config`; el resto del código recibe `Config`.
 - Validar tipo y tamaño en el backend aunque el cliente ya lo haga.
 - El cliente recibe mensajes genéricos; el detalle del error va al log.
 
 ## Tests
-- Sin Table-driven, prefereiblemente test independientes, con casos de éxito y de error. Cobertura >= 90% en `backend/internal/`.
-- Nunca llamar a Google Vision real: mock de `ImageAnalyzer` o servidor `httptest`.
+- Sin table-driven: una función de test por caso, en archivos `_test.go` separados por
+  comportamiento. Casos de éxito y de error. Cobertura >= 90% en `backend/internal/`.
+- Nunca llamar a Google Vision real: mock de `ImageAnalyzer` o servidor gRPC local.
+- Solo claves falsas en los tests.
 - Un test debe poder fallar por una razón concreta; nada para inflar el número.
 
 ## Verificación antes de proponer un commit
@@ -51,6 +56,5 @@ go test ./... -cover
 Frontend (desde `frontend/`):
 ```
 npm run lint
-npm test
 npm run build
 ```
