@@ -2,9 +2,11 @@ package analyzer
 
 import (
 	"context"
+	"errors"
 	"net"
 	"strings"
 	"testing"
+	"time"
 
 	vision "cloud.google.com/go/vision/v2/apiv1"
 	"cloud.google.com/go/vision/v2/apiv1/visionpb"
@@ -82,6 +84,18 @@ func TestAnalyzeFailsWhenCallFails(t *testing.T) {
 	}
 }
 
+// The handler answers 504 only if the SDK keeps this error recognizable.
+func TestAnalyzeReturnsDeadlineExceededOnTimeout(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+
+	_, err := newTestVision(t, &fakeVision{hang: true}).Analyze(ctx, []byte("image"))
+
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("error = %v, want DeadlineExceeded", err)
+	}
+}
+
 func TestAnalyzeFailsWhenVisionRejectsImage(t *testing.T) {
 	server := &fakeVision{response: singleResponse(&visionpb.AnnotateImageResponse{
 		Error: &statuspb.Status{Message: "bad image data"},
@@ -118,9 +132,14 @@ type fakeVision struct {
 	response *visionpb.BatchAnnotateImagesResponse
 	err      error
 	request  *visionpb.BatchAnnotateImagesRequest
+	hang     bool // never answer, to simulate a slow service
 }
 
-func (f *fakeVision) BatchAnnotateImages(_ context.Context, req *visionpb.BatchAnnotateImagesRequest) (*visionpb.BatchAnnotateImagesResponse, error) {
+func (f *fakeVision) BatchAnnotateImages(ctx context.Context, req *visionpb.BatchAnnotateImagesRequest) (*visionpb.BatchAnnotateImagesResponse, error) {
+	if f.hang {
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}
 	f.request = req
 	return f.response, f.err
 }
