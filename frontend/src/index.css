@@ -131,7 +131,8 @@ header p {
   color: var(--text);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
   border-color: var(--line);
   background: var(--line);
   color: var(--muted);

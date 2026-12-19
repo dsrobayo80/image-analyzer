@@ -1,6 +1,6 @@
 export const IMAGE_INPUT_ID = 'image-input'
 
-export default function ImageUploader({ previewUrl, acceptedTypes, analyzing, onSelect }) {
+export default function ImageUploader({ previewUrl, acceptedTypes, maxSizeMB, analyzing, onSelect }) {
   function handleChange(event) {
     const file = event.target.files[0]
     // Without this, choosing the same file twice does not trigger a change.
@@ -24,7 +24,7 @@ export default function ImageUploader({ previewUrl, acceptedTypes, analyzing, on
         ) : (
           <span>
             <strong>Elige una imagen</strong>
-            JPEG, PNG o WEBP, hasta 5 MB
+            JPEG, PNG o WEBP, hasta {maxSizeMB} MB
           </span>
         )}
         {analyzing && <div className="scan" />}
