@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"image-analyzer/internal/analyzer"
 	"image-analyzer/internal/validation"
@@ -14,7 +15,7 @@ const jpegContent = "\xFF\xD8\xFF\xE0"
 func TestAnalyzeReturnsTagsForValidImage(t *testing.T) {
 	mock := &mockAnalyzer{tags: []analyzer.Tag{{Label: "Dog", Confidence: 0.98}}}
 
-	tags, err := New(mock).Analyze(context.Background(), []byte(jpegContent))
+	tags, err := New(mock, time.Second).Analyze(context.Background(), []byte(jpegContent))
 	if err != nil {
 		t.Fatalf("Analyze() error: %v", err)
 	}
@@ -27,7 +28,7 @@ func TestAnalyzeReturnsTagsForValidImage(t *testing.T) {
 func TestAnalyzeDoesNotCallAnalyzerForInvalidFile(t *testing.T) {
 	mock := &mockAnalyzer{}
 
-	_, err := New(mock).Analyze(context.Background(), []byte("plain text"))
+	_, err := New(mock, time.Second).Analyze(context.Background(), []byte("plain text"))
 
 	if !errors.Is(err, validation.ErrNotImage) {
 		t.Errorf("error = %v, want ErrNotImage", err)
@@ -40,10 +41,18 @@ func TestAnalyzeDoesNotCallAnalyzerForInvalidFile(t *testing.T) {
 func TestAnalyzeReturnsAnalyzerError(t *testing.T) {
 	analyzerErr := errors.New("vision failed")
 
-	_, err := New(&mockAnalyzer{err: analyzerErr}).Analyze(context.Background(), []byte(jpegContent))
+	_, err := New(&mockAnalyzer{err: analyzerErr}, time.Second).Analyze(context.Background(), []byte(jpegContent))
 
 	if !errors.Is(err, analyzerErr) {
 		t.Errorf("error = %v, want %v", err, analyzerErr)
+	}
+}
+
+func TestAnalyzeStopsWaitingAfterTimeout(t *testing.T) {
+	_, err := New(slowAnalyzer{}, time.Millisecond).Analyze(context.Background(), []byte(jpegContent))
+
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("error = %v, want DeadlineExceeded", err)
 	}
 }
 
@@ -56,4 +65,12 @@ type mockAnalyzer struct {
 func (m *mockAnalyzer) Analyze(context.Context, []byte) ([]analyzer.Tag, error) {
 	m.called = true
 	return m.tags, m.err
+}
+
+// slowAnalyzer never answers, so it only returns when the context ends.
+type slowAnalyzer struct{}
+
+func (slowAnalyzer) Analyze(ctx context.Context, _ []byte) ([]analyzer.Tag, error) {
+	<-ctx.Done()
+	return nil, ctx.Err()
 }

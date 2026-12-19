@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"image-analyzer/internal/analyzer"
 	"image-analyzer/internal/service"
@@ -85,6 +86,12 @@ func TestAnalyzeHidesInternalErrorWhenAnalyzerFails(t *testing.T) {
 	}
 }
 
+func TestAnalyzeReportsTimeout(t *testing.T) {
+	rec := send(&mockAnalyzer{err: context.DeadlineExceeded}, newUpload(t, "image", jpegContent))
+
+	assertError(t, rec, http.StatusGatewayTimeout, "El análisis tardó demasiado.")
+}
+
 func TestRouterAllowsOnlyConfiguredOrigin(t *testing.T) {
 	req := newUpload(t, "image", jpegContent)
 	req.Header.Set("Origin", "http://other-site.com")
@@ -138,6 +145,6 @@ func assertError(t *testing.T, rec *httptest.ResponseRecorder, status int, messa
 
 func send(imageAnalyzer analyzer.ImageAnalyzer, req *http.Request) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
-	NewRouter(service.New(imageAnalyzer), testOrigin, testMaxBytes).ServeHTTP(rec, req)
+	NewRouter(service.New(imageAnalyzer, time.Second), testOrigin, testMaxBytes).ServeHTTP(rec, req)
 	return rec
 }

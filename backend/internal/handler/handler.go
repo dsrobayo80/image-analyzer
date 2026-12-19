@@ -85,6 +85,8 @@ func (h *analyzeHandler) writeError(w http.ResponseWriter, err error) {
 		message = fmt.Sprintf("La imagen supera el tamaño máximo de %d MB.", h.maxUploadBytes/bytesPerMB)
 	case errors.Is(err, validation.ErrUnsupportedFormat):
 		status, message = http.StatusUnsupportedMediaType, "Formato no soportado. Usa JPEG, PNG o WEBP."
+	case errors.Is(err, context.DeadlineExceeded):
+		status, message = http.StatusGatewayTimeout, "El análisis tardó demasiado. Inténtalo de nuevo."
 	default:
 		status, message = http.StatusBadGateway, "No pudimos analizar la imagen. Inténtalo de nuevo."
 	}

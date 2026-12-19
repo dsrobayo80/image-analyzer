@@ -3,6 +3,7 @@ package service
 
 import (
 	"context"
+	"time"
 
 	"image-analyzer/internal/analyzer"
 	"image-analyzer/internal/validation"
@@ -11,11 +12,12 @@ import (
 // Service validates images before sending them to the AI analyzer.
 type Service struct {
 	analyzer analyzer.ImageAnalyzer
+	timeout  time.Duration
 }
 
-// New returns a Service that uses the given analyzer.
-func New(imageAnalyzer analyzer.ImageAnalyzer) *Service {
-	return &Service{analyzer: imageAnalyzer}
+// New returns a Service that waits for the analyzer up to timeout.
+func New(imageAnalyzer analyzer.ImageAnalyzer, timeout time.Duration) *Service {
+	return &Service{analyzer: imageAnalyzer, timeout: timeout}
 }
 
 // Analyze returns the tags of a valid image. Invalid files never reach the AI,
@@ -24,5 +26,9 @@ func (s *Service) Analyze(ctx context.Context, image []byte) ([]analyzer.Tag, er
 	if err := validation.Image(image); err != nil {
 		return nil, err
 	}
+
+	ctx, cancel := context.WithTimeout(ctx, s.timeout)
+	defer cancel()
+
 	return s.analyzer.Analyze(ctx, image)
 }
