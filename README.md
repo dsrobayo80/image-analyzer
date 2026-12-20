@@ -3,7 +3,7 @@
 Aplicación web que reconoce qué hay en una imagen. Subes una foto, el backend la envía a
 Google Cloud Vision y la página muestra las etiquetas encontradas con su nivel de confianza.
 
-![Pantalla inicial de la aplicación](docs/captura.png)
+![Resultado del análisis de una imagen](docs/captura.png)
 
 ## Tecnologías
 
