@@ -48,7 +48,8 @@ cambios sin relación.
 2. Correr formato, linters y tests (comandos en `CLAUDE.md`).
 3. Revisar que no haya secretos ni archivos ajenos a la tarea.
 4. Mostrar al autor los archivos, el resumen del diff y el mensaje completo.
-5. Hacer commit solo con su "ok" explícito. Push y PR se aprueban aparte.
+5. Hacer commit solo con su "ok" explícito, que incluye el push a la rama de la fase.
+   PR y merge a `main` se aprueban aparte.
 
 ## Ramas y PRs
 - `main` siempre funciona. La fase 0 va directo a `main`; después, una rama por fase.

@@ -104,12 +104,11 @@ type Tag struct {
 
 | Caso | Código |
 |---|---|
-| Archivo ausente, vacío o cuyo contenido no es una imagen (PDF, texto) | 400 |
+| Archivo ausente, vacío o no reconocido como imagen (PDF, texto, HEIC) | 400 |
 | Archivo demasiado grande | 413 |
 | Es una imagen, pero de formato no permitido (GIF, BMP) | 415 |
-| La IA falla | 502 |
+| La IA falla, o cualquier error no previsto | 502 |
 | Timeout de la IA | 504 |
-| Error interno inesperado | 500 |
 
 Las etiquetas de Google Vision llegan en inglés; devolver tal cual (traducir es opcional
 y fuera de alcance).
@@ -183,11 +182,12 @@ Variables de entorno:
 - Responsivo, sin librerías de UI pesadas.
 
 ## 11. Plan de implementación
-Regla: 1 tarea = 1 commit (12 en total). No avanzar sin tests y linters en verde.
+Regla: 1 tarea = 1 commit. No avanzar sin tests y linters en verde.
 Prohibido juntar varias tareas en un commit. Cada fase se integra a `main` con un PR.
 El formato de los mensajes y el flujo de aprobación están en `docs/COMMITS.md`.
 
 Fase 0. `main`
+
 1. `chore: init repo with gitignore and env example`
 2. `docs: add SDD and contribution rules`
 
@@ -195,29 +195,31 @@ Fase 1. `feature/backend-api`
 
 3. `chore: switch Vision auth from service account to API key`
 4. `feat: add config loading from environment variables`
-5. `feat: add POST /api/analyze with stub response`
+5. `feat: add ImageAnalyzer interface and Google Vision implementation`
+6. `feat: add POST /api/analyze endpoint`
 
 Fase 2. `feature/upload-validation`
 
-6. `feat: validate file size and type via magic bytes`
+7. `feat: validate file size and type via magic bytes`
+8. `feat: add AI call timeout`
+9. `refactor: make service wiring explicit in main`
+10. `fix: report canceled requests and incompatible files accurately`
+11. `test: cover the timeout with the Vision client`
 
-Fase 3. `feature/vision-integration`
+Fase 3. `feature/frontend-uploader`
 
-7. `feat: add ImageAnalyzer interface and Google Vision implementation`
+12. `chore: scaffold React app with Vite`
+13. `feat: add image selection and preview`
+14. `feat: add loading state, results view and error handling`
 
-Fase 4. `feature/error-handling`
+Fase 4. `fix/frontend-feedback`
 
-8. `feat: return consistent JSON errors and add AI call timeout`
+15. `fix: always tell the user how the analysis ended`
 
-Fase 5. `feature/frontend-uploader`
+Fase 5. `docs/readme`
 
-9. `chore: scaffold React app with Vite`
-10. `feat: add image selection and preview`
-11. `feat: add loading state, results view and error handling`
-
-Fase 6. `docs/readme`
-
-12. `docs: complete README with setup and environment variables`
+16. `docs: add README and align the SDD with the final code`
+17. `docs: explain the API URL for production builds`
 
 Si falta tiempo, se recorta primero el pulido visual; nunca el flujo completo, el manejo
 de errores ni el README.
