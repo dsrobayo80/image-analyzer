@@ -35,6 +35,8 @@ export default function App() {
   }
 
   async function handleAnalyze() {
+    if (analyzing) return
+
     setAnalyzing(true)
     setError('')
     setTags(null)
@@ -57,13 +59,20 @@ export default function App() {
       <ImageUploader
         previewUrl={image?.previewUrl}
         acceptedTypes={ACCEPTED_TYPES}
+        maxSizeMB={MAX_SIZE_MB}
         analyzing={analyzing}
         onSelect={handleSelect}
       />
 
       <section>
         <div className="actions">
-          <button className="button" disabled={!image || analyzing} onClick={handleAnalyze}>
+          {/* Not disabled while analyzing: that would drop the keyboard focus. */}
+          <button
+            className="button"
+            disabled={!image}
+            aria-disabled={analyzing}
+            onClick={handleAnalyze}
+          >
             Analizar
           </button>
           {image && !analyzing && (
@@ -72,9 +81,12 @@ export default function App() {
             </label>
           )}
         </div>
-        {analyzing && <Loader />}
         {error && <ErrorMessage message={error} />}
-        {tags && <ResultsView tags={tags} />}
+        {/* Always present, so screen readers announce what appears inside. */}
+        <div aria-live="polite">
+          {analyzing && <Loader />}
+          {tags && <ResultsView tags={tags} />}
+        </div>
       </section>
     </main>
   )
